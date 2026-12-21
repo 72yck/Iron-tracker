@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#242424">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Iron Tracker">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Iron Tracker</title>
+<style>
+:root{color-scheme:dark;--bg:#171717;--panel:#242424;--panel2:#303030;--line:#414141;--text:#f5f5f5;--muted:#aaa;--accent:#d4d4d4;--green:#a3a3a3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 14px calc(24px + env(safe-area-inset-bottom));}
+main{max-width:760px;margin:auto}.top{display:flex;align-items:center;justify-content:space-between;padding:14px 2px}.brand{font-weight:800;letter-spacing:.12em;font-size:13px}.pill{font-size:11px;color:#ddd;background:#383838;padding:6px 9px;border-radius:99px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:17px;margin:10px 0}.eyebrow{font-size:11px;letter-spacing:.1em;color:var(--muted);font-weight:700}.title{font-size:27px;font-weight:800;margin:7px 0}.sub{color:var(--muted);font-size:13px}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:15px}.stat{background:#303030;border-radius:13px;padding:11px}.stat b{font-size:20px;display:block}.stat span{font-size:11px;color:var(--muted)}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:12px 0}.day{border:1px solid var(--line);background:#222;border-radius:12px;padding:9px 2px;color:var(--muted);font-size:11px}.day strong{display:block;font-size:13px;color:var(--text);margin-bottom:5px}.day.active{background:#555;color:white;border-color:#888}
+.progress{height:7px;background:#454545;border-radius:9px;overflow:hidden;margin:14px 0}.progress>i{display:block;height:100%;background:#ddd;width:0}
+.exercise{font-size:25px;font-weight:800;margin:8px 0}.target{font-size:14px;color:#ddd}.actions{display:grid;grid-template-columns:1fr auto auto;gap:8px;margin-top:15px}
+button{font:inherit;border:0;border-radius:12px;padding:12px 14px;background:#444;color:white;font-weight:700;cursor:pointer}button.primary{background:#ddd;color:#171717}button:disabled{opacity:.35}.tiny{padding:8px 10px;font-size:13px}.list{display:flex;flex-direction:column;gap:7px;margin-top:12px}.item{display:flex;align-items:center;justify-content:space-between;text-align:left;background:#2c2c2c;border:1px solid transparent;padding:12px;border-radius:12px;width:100%}.item.current{border-color:#aaa}.item small{display:block;color:var(--muted);margin-top:4px}.item .check{color:#ddd;font-size:18px}
+.info{color:#ddd;background:#333;border-radius:12px;padding:12px;margin-top:12px;font-size:13px;line-height:1.5}.hidden{display:none}.footer{color:#888;font-size:11px;line-height:1.5;text-align:center;padding:15px}
+@media(min-width:600px){body{padding-left:24px;padding-right:24px}.card{padding:22px}.exercise{font-size:32px}}
+</style>
+</head>
+<body><main>
+<header class="top"><div class="brand">IRON TRACKER</div><div class="pill">MUSCLE GAIN · LOCAL DATA</div></header>
+<section class="card">
+ <div class="row"><div><div class="eyebrow" id="sessionDay">MONDAY · PUSH A</div><div class="title" id="sessionTitle">Bench Press</div><div class="sub" id="focus">Chest · Shoulders · Triceps</div></div><div class="stat"><b id="setsDone">0</b><span>SETS DONE</span></div></div>
+ <div class="days" id="days"></div>
+ <div id="activePanel">
+  <div class="row"><div class="exercise" id="exerciseName">Bench Press</div><button class="tiny" id="infoBtn" aria-label="Exercise information">ⓘ Info</button></div>
+  <div class="row"><span class="target" id="setLabel">Set 1 of 3</span><strong id="repTarget">8–12 reps</strong></div>
+  <div class="progress"><i id="progressBar"></i></div>
+  <div class="sub" id="equipment"></div>
+  <div class="actions"><button class="primary" id="doneBtn">✓ Done set</button><button id="skipBtn">Skip</button><button id="undoBtn">↶ Undo</button></div>
+  <div class="info hidden" id="cues"></div>
+ </div>
+ <div id="completePanel" class="hidden">
+  <div class="title" id="completeTitle">Great work!</div><div class="sub" id="completeText">Today's workout is complete.</div>
+  <div class="stats"><div class="stat"><b id="finalSets">0</b><span>SETS DONE</span></div><div class="stat"><b id="finalSkipped">0</b><span>SKIPPED</span></div><div class="stat"><b id="tomorrow">Pull A</b><span>TOMORROW</span></div></div>
+  <button id="resetBtn" style="margin-top:14px">Reset this session</button>
+ </div>
+</section>
+<section class="card"><div class="row"><div><div class="eyebrow">TODAY'S PLAN</div><div style="font-weight:800;margin-top:5px">Exercise list</div></div><button class="tiny" id="toggleList">Hide</button></div><div class="list" id="exerciseList"></div></section>
+<div class="footer">Your workout history is saved on this iPhone in this browser. Form cues are general guidance, not medical advice. Back up or export your data before clearing Safari website data.</div>
+</main>
+<script>
+const plan=[
+{day:"Monday",name:"Push A",focus:"Chest · Shoulders · Triceps",items:[
+["Bench Press","8–12 reps","Barbell, bench",["Keep shoulder blades retracted","Lower with control","Press smoothly without forcing lockout"]],
+["Incline Dumbbell Press","8–12 reps","Incline bench, dumbbells",["Keep wrists stacked","Control the lowering phase","Maintain a stable back"]],
+["Shoulder Press","8–12 reps","Dumbbells or machine",["Brace your core","Keep elbows comfortable","Avoid excessive back arch"]],
+["Lateral Raises","12–15 reps","Dumbbells",["Use a slight elbow bend","Raise with control","Avoid swinging"]],
+["Triceps Pushdown","10–15 reps","Cable machine, rope or bar",["Keep elbows near sides","Extend smoothly","Control the return"]]]},
+{day:"Tuesday",name:"Pull A",focus:"Back · Biceps",items:[
+["Lat Pulldown","8–12 reps","Cable machine",["Pull toward upper chest","Keep torso stable","Control the upward return"]],
+["Seated Cable Row","8–12 reps","Cable row machine",["Keep spine neutral","Pull elbows backward","Avoid excessive torso swinging"]],
+["Chest-Supported Row","8–12 reps","Bench, dumbbells",["Keep chest supported","Pull toward your torso","Lower slowly"]],
+["Face Pulls","12–15 reps","Cable, rope",["Pull toward face level","Keep shoulders controlled","Avoid leaning backward"]],
+["Biceps Curls","10–12 reps","Dumbbells",["Keep elbows steady","Avoid swinging","Lower slowly"]]]},
+{day:"Wednesday",name:"Legs A",focus:"Quads · Hamstrings · Calves",items:[
+["Squats","8–10 reps","Barbell or squat rack",["Brace your core","Keep feet grounded","Use a comfortable depth"]],
+["Leg Press","10–12 reps","Leg press machine",["Keep hips supported","Track knees with toes","Avoid locking knees"]],
+["Romanian Deadlift","8–12 reps","Barbell or dumbbells",["Hinge at hips","Keep weights close","Maintain neutral spine"]],
+["Leg Extensions","12–15 reps","Leg extension machine",["Align knees with machine pivot","Extend smoothly","Lower under control"]],
+["Calf Raises","12–15 reps","Calf raise machine",["Use comfortable range","Pause at the top","Lower heels slowly"]]]},
+{day:"Thursday",name:"Push B",focus:"Chest · Shoulders · Triceps",items:[
+["Incline Bench Press","8–12 reps","Barbell, incline bench",["Keep shoulder blades stable","Lower with control","Press smoothly"]],
+["Machine Chest Press","10–12 reps","Chest press machine",["Adjust seat correctly","Keep wrists aligned","Avoid bouncing"]],
+["Arnold Press","8–12 reps","Dumbbells",["Brace your core","Rotate smoothly","Avoid arching your back"]],
+["Lateral Raises","12–15 reps","Dumbbells",["Keep elbows slightly bent","Avoid momentum","Stop at a comfortable height"]],
+["Overhead Triceps Extension","10–12 reps","Dumbbell or cable",["Keep elbows comfortable","Brace your torso","Control the lowering phase"]]]},
+{day:"Friday",name:"Pull B",focus:"Back · Biceps",items:[
+["Pull-ups / Pulldown","8–12 reps","Pull-up bar or cable",["Use controlled movement","Avoid swinging","Maintain comfortable shoulder position"]],
+["One-arm Dumbbell Row","10–12 reps","Dumbbell, bench",["Support your body","Pull toward your hip","Avoid twisting"]],
+["Cable Row","10–12 reps","Cable machine",["Keep torso stable","Pull elbows back","Control the return"]],
+["Rear Delt Fly","12–15 reps","Dumbbells or machine",["Use light controlled resistance","Move through shoulders","Avoid shrugging"]],
+["Hammer Curls","10–12 reps","Dumbbells",["Keep palms facing inward","Keep elbows stable","Lower slowly"]]]},
+{day:"Saturday",name:"Legs B + Abs",focus:"Legs · Glutes · Core",items:[
+["Hack Squat","8–12 reps","Hack squat machine",["Keep back supported","Track knees with toes","Use controlled depth"]],
+["Bulgarian Split Squat","8–10 reps","Dumbbells, bench",["Maintain balance","Keep front foot grounded","Use controlled depth"]],
+["Leg Curls","10–15 reps","Leg curl machine",["Align knees with pivot","Curl smoothly","Control the return"]],
+["Hip Thrust","10–12 reps","Bench, barbell",["Brace your core","Drive through feet","Avoid overextending your back"]],
+["Calf Raises","12–15 reps","Calf raise machine",["Use full comfortable range","Pause at the top","Lower slowly"]],
+["Plank","30–45 seconds","Exercise mat",["Keep body aligned","Brace your abdomen","Breathe normally"]]]},
+{day:"Sunday",name:"Active Recovery",focus:"Walking · Mobility · Stretching",items:[
+["Walking","20–30 minutes","Walking shoes",["Maintain comfortable pace","Stay hydrated","Use a relaxed stride"]],
+["Full-body mobility","5–10 minutes","Exercise mat",["Move gently","Avoid forcing range","Breathe steadily"]],
+["Light stretching","5–10 minutes","Exercise mat",["Stretch comfortably","Avoid bouncing","Stop if painful"]]]}
+];
+const KEY="ironTracker.v1";
+const todayIndex=(new Date().getDay()+6)%7;
+let state=load();
+function fresh(day=todayIndex){return {day,index:0,set:0,total:0,skipped:0,done:false,history:[]}}
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY));return x&&x.sessions?x:{sessions:{[todayIndex]:fresh(todayIndex)},selected:todayIndex}}catch(e){return {sessions:{[todayIndex]:fresh(todayIndex)},selected:todayIndex}}}
+function save(){localStorage.setItem(KEY,JSON.stringify(state))}
+function session(){return state.sessions[state.selected]||(state.sessions[state.selected]=fresh(state.selected))}
+function current(){return plan[state.selected]}
+function complete(){return session().done||session().index>=current().items.length}
+function render(){
+ const s=session(),p=current(),ex=p.items[s.index],isRest=s.day===6,fin=complete();
+ document.getElementById("sessionDay").textContent=p.day.toUpperCase()+" · "+p.name.toUpperCase();
+ document.getElementById("sessionTitle").textContent=fin?(isRest?"Recovery day":"Session complete"):(ex?ex[0]:p.name);
+ document.getElementById("focus").textContent=p.focus;
+ document.getElementById("setsDone").textContent=s.total;
+ document.getElementById("activePanel").classList.toggle("hidden",fin);
+ document.getElementById("completePanel").classList.toggle("hidden",!fin);
+ document.getElementById("exerciseName").textContent=ex?.[0]||"";
+ document.getElementById("setLabel").textContent=`Set ${s.set+1} of 3`;
+ document.getElementById("repTarget").textContent=ex?.[1]||"";
+ document.getElementById("equipment").textContent="Equipment: "+(ex?.[2]||"");
+ document.getElementById("progressBar").style.width=(s.set/3*100)+"%";
+ document.getElementById("undoBtn").disabled=!s.history.length;
+ document.getElementById("cues").classList.add("hidden");
+ document.getElementById("cues").innerHTML=ex?`<b>Equipment:</b> ${ex[2]}<br><b>Form cues</b><ol>${ex[3].map(c=>`<li>${c}</li>`).join("")}</ol>`:"";
+ document.getElementById("completeTitle").textContent=isRest?"Recovery day":"Great work!";
+ document.getElementById("completeText").textContent=isRest?"Your active recovery session is complete.":"Today's workout is complete.";
+ document.getElementById("finalSets").textContent=s.total;
+ document.getElementById("finalSkipped").textContent=s.skipped;
+ document.getElementById("tomorrow").textContent=plan[(s.day+1)%7].name;
+ document.getElementById("days").innerHTML=plan.map((d,i)=>`<button class="day ${i===state.selected?"active":""}" data-day="${i}"><strong>${d.day.slice(0,3)}</strong>${d.name}</button>`).join("");
+ document.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{state.selected=+b.dataset.day;if(!state.sessions[state.selected])state.sessions[state.selected]=fresh(state.selected);save();render()});
+ document.getElementById("exerciseList").innerHTML=p.items.map((it,i)=>`<button class="item ${i===s.index&&!fin?"current":""}" data-ex="${i}"><span>${it[0]}<small>${it[1]} · 3 sets</small></span><span class="check">${i<s.index||fin?"✓":i===s.index?"●":"○"}</span></button>`).join("");
+ document.querySelectorAll("[data-ex]").forEach(b=>b.onclick=()=>{s.index=+b.dataset.ex;s.set=0;s.done=false;save();render()});
+}
+document.getElementById("doneBtn").onclick=()=>{let s=session();s.history.push({index:s.index,set:s.set,total:s.total,skipped:s.skipped});s.total++;if(++s.set>=3){s.set=0;s.index++;if(s.index>=current().items.length)s.done=true}save();render()};
+document.getElementById("skipBtn").onclick=()=>{let s=session();s.history.push({index:s.index,set:s.set,total:s.total,skipped:s.skipped,skip:true});s.skipped++;s.index++;s.set=0;if(s.index>=current().items.length)s.done=true;save();render()};
+document.getElementById("undoBtn").onclick=()=>{let s=session(),h=s.history.pop();if(!h)return;s.index=h.index;s.set=h.set;s.total=h.total;s.skipped=h.skipped;s.done=false;save();render()};
+document.getElementById("infoBtn").onclick=()=>document.getElementById("cues").classList.toggle("hidden");
+document.getElementById("resetBtn").onclick=()=>{state.sessions[state.selected]=fresh(state.selected);save();render()};
+document.getElementById("toggleList").onclick=()=>{const l=document.getElementById("exerciseList");l.classList.toggle("hidden");document.getElementById("toggleList").textContent=l.classList.contains("hidden")?"Show":"Hide"};
+if(!state.sessions[state.selected])state.sessions[state.selected]=fresh(state.selected);
+render();
+if("serviceWorker" in navigator && location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+</script>
+</body></html>
